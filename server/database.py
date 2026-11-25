@@ -24,8 +24,18 @@ def get_db():
 
 
 def get_password_hash(password: str) -> str:
-    salt = bcrypt.gensalt()
-    return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
+    # Truncate password to 72 bytes to avoid bcrypt limit
+    salt = bcrypt.gensalt(rounds=12)
+    return bcrypt.hashpw(password.encode("utf-8")[:72], salt).decode("utf-8")
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    try:
+        return bcrypt.checkpw(
+            plain_password.encode("utf-8")[:72], hashed_password.encode("utf-8")
+        )
+    except Exception:
+        return False
 
 
 def init_db():
@@ -39,42 +49,75 @@ def init_db():
         db.close()
 
 
+_SEED_USERS = [
+    {
+        "email": "test@example.com",
+        "password": "testpassword",
+        "role": "user",
+        "name": "Test User",
+    },
+    {
+        "email": "admin@example.com",
+        "password": "adminpassword",
+        "role": "admin",
+        "name": "Admin User",
+    },
+    {
+        "email": "doctor@hospital.com",
+        "password": "DoctorPass123!",
+        "role": "doctor",
+        "name": "Dr. Alice Smith",
+    },
+    {
+        "email": "patient@hospital.com",
+        "password": "PatientPass123!",
+        "role": "patient",
+        "name": "John Patient",
+    },
+    {
+        "email": "doctor@example.com",
+        "password": "testpassword",
+        "role": "doctor",
+        "name": "Dr. Sarah Johnson",
+    },
+    {
+        "email": "patient@example.com",
+        "password": "testpassword",
+        "role": "patient",
+        "name": "Robert Williams",
+    },
+]
+
+
 def seed_data(db: Session):
     from server.models import User, ExchangeRateCache
 
-    # Seed regular test user
-    try:
-        user = db.query(User).filter(User.email == "test@example.com").first()
-        if not user:
-            user = User(
-                id=str(uuid.uuid4()),
-                email="test@example.com",
-                hashed_password=get_password_hash("testpassword"),
-                role="user",
-                is_active=True,
-                is_verified=True,
-            )
-            db.add(user)
-            db.commit()
-    except IntegrityError:
-        db.rollback()
-
-    # Seed admin user
-    try:
-        admin = db.query(User).filter(User.email == "admin@example.com").first()
-        if not admin:
-            admin = User(
-                id=str(uuid.uuid4()),
-                email="admin@example.com",
-                hashed_password=get_password_hash("adminpassword"),
-                role="admin",
-                is_active=True,
-                is_verified=True,
-            )
-            db.add(admin)
-            db.commit()
-    except IntegrityError:
-        db.rollback()
+    for u in _SEED_USERS:
+        try:
+            user = db.query(User).filter(User.email == u["email"]).first()
+            if not user:
+                user = User(
+                    id=str(uuid.uuid4()),
+                    email=u["email"],
+                    name=u["name"],
+                    hashed_password=get_password_hash(u["password"]),
+                    role=u["role"],
+                    is_active=True,
+                    is_verified=True,
+                    failed_attempts=0,
+                    locked_until=None,
+                )
+                db.add(user)
+                db.commit()
+            else:
+                # Ensure name, role, and flags are set
+                if not user.name:
+                    user.name = u["name"]
+                user.is_active = True
+                user.is_verified = True
+                db.commit()
+        except IntegrityError:
+            db.rollback()
 
     # Seed initial exchange rates cache
     try:
