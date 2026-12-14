@@ -19,32 +19,19 @@ graph TD
 
 ## Backend Modules (server/)
 - server/__init__.py
-- server/api/__init__.py
-- server/api/v1/__init__.py
-- server/api/v1/audit.py
-- server/api/v1/auth.py
-- server/api/v1/dependencies.py
-- server/api/v1/payments.py
-- server/api/v1/refunds.py
-- server/api/v1/webhooks.py
 - server/config.py
 - server/database.py
 - server/main.py
 - server/models.py
+- server/routers/__init__.py
+- server/routers/auth.py
+- server/routers/portals.py
 - server/schemas.py
-- server/services/__init__.py
-- server/services/audit_service.py
-- server/services/auth_service.py
-- server/services/currency_service.py
-- server/services/stripe_service.py
-- server/services/wallet_service.py
+- server/security.py
 - server/tests/__init__.py
 - server/tests/conftest.py
-- server/tests/test_audit.py
 - server/tests/test_auth.py
-- server/tests/test_payments.py
-- server/tests/test_refunds.py
-- server/tests/test_webhooks.py
+- server/tests/test_portals.py
 
 ## Frontend Modules (client/)
 - client/eslint.config.js
