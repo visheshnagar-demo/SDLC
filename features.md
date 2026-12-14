@@ -17,3 +17,15 @@ Enables customers to purchase products using cards or digital wallets in their c
 - Refund Management Portal with transaction search, inspection modal, refund trigger, and audit trail
 - Transaction Analytics Dashboard with KPI cards, filterable ledger, currency indicators, and webhook log viewer
 - Full-Stack REST API Integration via Axios client using VITE_API_BASE_URL
+
+## SCRUM-553 - Hospital Management Doctor and Patient Login Feature
+
+### Feature Summary
+A unified login portal that allows doctors and patients to securely authenticate and access their respective role-based dashboards and medical records.
+
+### Key Features
+- Role-based authentication (Doctor and Patient portals)
+- Secure JWT session management and token handling
+- Encrypted password verification and secure credential storage
+- Responsive React frontend login interface with Tailwind CSS
+- Robust FastAPI backend endpoints for authentication and authorization

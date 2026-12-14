@@ -24,8 +24,9 @@ def get_db():
 
 
 def get_password_hash(password: str) -> str:
+    pw_bytes = password.encode("utf-8")[:72]
     salt = bcrypt.gensalt()
-    return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
+    return bcrypt.hashpw(pw_bytes, salt).decode("utf-8")
 
 
 def init_db():
@@ -42,39 +43,105 @@ def init_db():
 def seed_data(db: Session):
     from server.models import User, ExchangeRateCache
 
-    # Seed regular test user
-    try:
-        user = db.query(User).filter(User.email == "test@example.com").first()
-        if not user:
-            user = User(
-                id=str(uuid.uuid4()),
-                email="test@example.com",
-                hashed_password=get_password_hash("testpassword"),
-                role="user",
-                is_active=True,
-                is_verified=True,
-            )
-            db.add(user)
-            db.commit()
-    except IntegrityError:
-        db.rollback()
+    seed_users = [
+        {
+            "email": "test@example.com",
+            "password": "testpassword",
+            "role": "patient",
+            "full_name": "Test Patient",
+            "username": "testpatient",
+            "medical_record_number": "MRN-TEST-001",
+            "staff_id": None,
+            "department": None,
+            "mfa_enabled": False,
+            "mfa_secret": None,
+        },
+        {
+            "email": "admin@example.com",
+            "password": "adminpassword",
+            "role": "admin",
+            "full_name": "System Administrator",
+            "username": "admin",
+            "medical_record_number": None,
+            "staff_id": "ADMIN-001",
+            "department": "Administration",
+            "mfa_enabled": False,
+            "mfa_secret": None,
+        },
+        {
+            "email": "doctor@hospital.com",
+            "password": "doctorpassword",
+            "role": "doctor",
+            "full_name": "Dr. Sarah Mitchell",
+            "username": "drsarah",
+            "medical_record_number": None,
+            "staff_id": "DOC-101",
+            "department": "Cardiology",
+            "mfa_enabled": False,
+            "mfa_secret": None,
+        },
+        {
+            "email": "patient@example.com",
+            "password": "patientpassword",
+            "role": "patient",
+            "full_name": "John Doe",
+            "username": "johndoe",
+            "medical_record_number": "MRN-2024-001",
+            "staff_id": None,
+            "department": None,
+            "mfa_enabled": False,
+            "mfa_secret": None,
+        },
+        {
+            "email": "mfa.doctor@hospital.com",
+            "password": "doctorpassword",
+            "role": "doctor",
+            "full_name": "Dr. Marcus Vance (MFA)",
+            "username": "drmarcus",
+            "medical_record_number": None,
+            "staff_id": "DOC-202",
+            "department": "Emergency Medicine",
+            "mfa_enabled": True,
+            "mfa_secret": "JBSWY3DPEHPK3PXP",
+        },
+    ]
 
-    # Seed admin user
-    try:
-        admin = db.query(User).filter(User.email == "admin@example.com").first()
-        if not admin:
-            admin = User(
-                id=str(uuid.uuid4()),
-                email="admin@example.com",
-                hashed_password=get_password_hash("adminpassword"),
-                role="admin",
-                is_active=True,
-                is_verified=True,
-            )
-            db.add(admin)
-            db.commit()
-    except IntegrityError:
-        db.rollback()
+    for u in seed_users:
+        try:
+            existing = db.query(User).filter(User.email == u["email"]).first()
+            if not existing:
+                user = User(
+                    id=str(uuid.uuid4()),
+                    email=u["email"],
+                    username=u["username"],
+                    medical_record_number=u["medical_record_number"],
+                    staff_id=u["staff_id"],
+                    full_name=u["full_name"],
+                    department=u["department"],
+                    hashed_password=get_password_hash(u["password"]),
+                    role=u["role"],
+                    mfa_enabled=u["mfa_enabled"],
+                    mfa_secret=u["mfa_secret"],
+                    is_active=True,
+                    is_verified=True,
+                )
+                db.add(user)
+                db.commit()
+            else:
+                # Update attributes if they exist
+                if not existing.medical_record_number and u["medical_record_number"]:
+                    existing.medical_record_number = u["medical_record_number"]
+                if not existing.staff_id and u["staff_id"]:
+                    existing.staff_id = u["staff_id"]
+                if not existing.full_name and u["full_name"]:
+                    existing.full_name = u["full_name"]
+                if u["mfa_enabled"] and not existing.mfa_enabled:
+                    existing.mfa_enabled = True
+                    existing.mfa_secret = u["mfa_secret"]
+                db.add(existing)
+                db.commit()
+        except IntegrityError:
+            db.rollback()
 
     # Seed initial exchange rates cache
     try:

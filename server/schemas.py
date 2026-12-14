@@ -3,6 +3,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 
 
+# ============================================================================
+# Payment & Checkout Schemas
+# ============================================================================
+
+
 class CartItem(BaseModel):
     name: str
     quantity: int = 1
@@ -111,3 +116,108 @@ class AuditLogEntry(BaseModel):
     ip_address: str
     masked_payload: dict[str, Any]
     created_at: Optional[datetime] = None
+
+
+# ============================================================================
+# Auth & Hospital Management Schemas
+# ============================================================================
+
+
+class UserProfile(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    email: str
+    username: Optional[str] = None
+    medical_record_number: Optional[str] = None
+    staff_id: Optional[str] = None
+    full_name: Optional[str] = None
+    department: Optional[str] = None
+    phone_number: Optional[str] = None
+    role: str
+    mfa_enabled: bool = False
+    is_active: bool = True
+    is_verified: bool = True
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+
+class UserProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
+    phone_number: Optional[str] = None
+    department: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    identifier: str = Field(
+        ...,
+        description="User email, medical record number (MRN), staff ID, or username",
+    )
+    password: str = Field(..., min_length=1, description="User password")
+    role: Optional[str] = Field(
+        default=None,
+        description="Optional targeted role filter (e.g. doctor, patient, staff, admin)",
+    )
+    remember_me: Optional[bool] = False
+
+
+class LoginResponse(BaseModel):
+    access_token: Optional[str] = None
+    refresh_token: Optional[str] = None
+    token_type: str = "bearer"
+    role: Optional[str] = None
+    user: Optional[UserProfile] = None
+    mfa_required: bool = False
+    mfa_token: Optional[str] = None
+    message: str = "Login successful"
+
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str = Field(..., min_length=6)
+    role: str = Field(default="patient", description="doctor, patient, staff, or admin")
+    full_name: Optional[str] = None
+    username: Optional[str] = None
+    medical_record_number: Optional[str] = None
+    staff_id: Optional[str] = None
+    department: Optional[str] = None
+    phone_number: Optional[str] = None
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    expires_in: int = 3600
+
+
+class MFASetupResponse(BaseModel):
+    secret: str
+    provisioning_uri: str
+    qr_code_url: Optional[str] = None
+
+
+class MFAVerifyRequest(BaseModel):
+    code: str = Field(..., description="6-digit TOTP code")
+    mfa_token: Optional[str] = Field(
+        default=None,
+        description="Temporary MFA token issued from initial login step if MFA was required",
+    )
+
+
+class MFAVerifyResponse(BaseModel):
+    status: str = "success"
+    message: str
+    access_token: Optional[str] = None
+    refresh_token: Optional[str] = None
+    token_type: str = "bearer"
+    user: Optional[UserProfile] = None
+
+
+class LogoutResponse(BaseModel):
+    status: str = "ok"
+    message: str = "Logged out successfully"

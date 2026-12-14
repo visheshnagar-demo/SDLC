@@ -23,11 +23,20 @@ def get_utc_now() -> datetime.datetime:
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=generate_uuid)
     email = Column(String, unique=True, index=True, nullable=False)
+    username = Column(String, unique=True, index=True, nullable=True)
+    medical_record_number = Column(String, unique=True, index=True, nullable=True)
+    staff_id = Column(String, unique=True, index=True, nullable=True)
+    full_name = Column(String, nullable=True)
+    department = Column(String, nullable=True)
+    phone_number = Column(String, nullable=True)
     hashed_password = Column(String, nullable=False)
     role = Column(String, default="user", nullable=False)
+    mfa_enabled = Column(Boolean, default=False, nullable=False)
+    mfa_secret = Column(String, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     is_verified = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=get_utc_now, nullable=False)
@@ -44,6 +53,7 @@ class User(Base):
 
 class CheckoutSession(Base):
     __tablename__ = "checkout_sessions"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=lambda: f"cs_{uuid.uuid4().hex[:16]}")
     session_id = Column(String, unique=True, index=True, nullable=False)
@@ -62,6 +72,7 @@ class CheckoutSession(Base):
 
 class Transaction(Base):
     __tablename__ = "transactions"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=lambda: f"tx_{uuid.uuid4().hex[:12]}")
     payment_intent_id = Column(String, index=True, nullable=False)
@@ -93,6 +104,7 @@ class Transaction(Base):
 
 class Refund(Base):
     __tablename__ = "refunds"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(
         String, primary_key=True, default=lambda: f"ref_{uuid.uuid4().hex[:12]}"
@@ -112,6 +124,7 @@ class Refund(Base):
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(
         String, primary_key=True, default=lambda: f"log_{uuid.uuid4().hex[:12]}"
@@ -127,6 +140,7 @@ class AuditLog(Base):
 
 class ExchangeRateCache(Base):
     __tablename__ = "exchange_rate_caches"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=generate_uuid)
     base_currency = Column(String, index=True, nullable=False)
@@ -137,6 +151,7 @@ class ExchangeRateCache(Base):
 
 class WebhookEvent(Base):
     __tablename__ = "webhook_events"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True)
     event_type = Column(String, nullable=False)
