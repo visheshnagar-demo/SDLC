@@ -111,3 +111,49 @@ class AuditLogEntry(BaseModel):
     ip_address: str
     masked_payload: dict[str, Any]
     created_at: Optional[datetime] = None
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    email: str
+    role: str
+    is_active: bool = True
+    is_verified: bool = True
+    created_at: Optional[datetime] = None
+
+
+class LoginRequest(BaseModel):
+    email: Optional[str] = None
+    username: Optional[str] = None
+    identifier: Optional[str] = None
+    password: str = Field(min_length=1, description="Password of the user")
+    role: Optional[str] = None
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int = 3600
+    role: str
+    user: UserResponse
+
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str = Field(min_length=8)
+    role: str = "patient"
+
+
+class TokenData(BaseModel):
+    user_id: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+
+
+class DashboardResponse(BaseModel):
+    message: str
+    role: str
+    user_id: str
+    email: str
