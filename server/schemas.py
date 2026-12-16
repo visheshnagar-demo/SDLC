@@ -111,3 +111,37 @@ class AuditLogEntry(BaseModel):
     ip_address: str
     masked_payload: dict[str, Any]
     created_at: Optional[datetime] = None
+
+
+# Authentication Schemas for SCRUM-556
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    email: str
+    role: str
+    is_active: bool = True
+    is_verified: bool = True
+    created_at: Optional[datetime] = None
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(description="User email address")
+    password: str = Field(description="User password")
+    role: Optional[str] = Field(
+        default=None, description="Selected role e.g. Doctor or Patient"
+    )
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+    redirect_url: str
+    expires_in: int = 3600
+
+
+class UserRegisterRequest(BaseModel):
+    email: str
+    password: str
+    role: str = "patient"

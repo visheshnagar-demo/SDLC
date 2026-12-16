@@ -42,39 +42,33 @@ def init_db():
 def seed_data(db: Session):
     from server.models import User, ExchangeRateCache
 
-    # Seed regular test user
-    try:
-        user = db.query(User).filter(User.email == "test@example.com").first()
-        if not user:
-            user = User(
-                id=str(uuid.uuid4()),
-                email="test@example.com",
-                hashed_password=get_password_hash("testpassword"),
-                role="user",
-                is_active=True,
-                is_verified=True,
-            )
-            db.add(user)
-            db.commit()
-    except IntegrityError:
-        db.rollback()
+    seed_users = [
+        {"email": "test@example.com", "password": "testpassword", "role": "patient"},
+        {"email": "admin@example.com", "password": "adminpassword", "role": "admin"},
+        {"email": "doctor@example.com", "password": "doctorpassword", "role": "doctor"},
+        {
+            "email": "patient@example.com",
+            "password": "patientpassword",
+            "role": "patient",
+        },
+    ]
 
-    # Seed admin user
-    try:
-        admin = db.query(User).filter(User.email == "admin@example.com").first()
-        if not admin:
-            admin = User(
-                id=str(uuid.uuid4()),
-                email="admin@example.com",
-                hashed_password=get_password_hash("adminpassword"),
-                role="admin",
-                is_active=True,
-                is_verified=True,
-            )
-            db.add(admin)
-            db.commit()
-    except IntegrityError:
-        db.rollback()
+    for u in seed_users:
+        try:
+            existing = db.query(User).filter(User.email == u["email"]).first()
+            if not existing:
+                new_user = User(
+                    id=str(uuid.uuid4()),
+                    email=u["email"],
+                    hashed_password=get_password_hash(u["password"]),
+                    role=u["role"],
+                    is_active=True,
+                    is_verified=True,
+                )
+                db.add(new_user)
+                db.commit()
+        except IntegrityError:
+            db.rollback()
 
     # Seed initial exchange rates cache
     try:
