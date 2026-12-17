@@ -17,3 +17,13 @@ Enables customers to purchase products using cards or digital wallets in their c
 - Refund Management Portal with transaction search, inspection modal, refund trigger, and audit trail
 - Transaction Analytics Dashboard with KPI cards, filterable ledger, currency indicators, and webhook log viewer
 - Full-Stack REST API Integration via Axios client using VITE_API_BASE_URL
+
+## SCRUM-561 - Restaurant Management System: User Login, Menu Management, and Ordering Service
+
+### Feature Summary
+As a customer, restaurant staff, or admin, I want to securely log in, manage menu categories and items, and place and track orders seamlessly.
+
+### Key Features
+- User authentication with JWT and Role-Based Access Control (Customer, Staff, Admin)
+- Menu management with categories, items, pricing, and availability toggles
+- Ordering service supporting cart management, order placement, and status tracking

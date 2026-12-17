@@ -24,8 +24,9 @@ def get_db():
 
 
 def get_password_hash(password: str) -> str:
+    truncated = password.encode("utf-8")[:72]
     salt = bcrypt.gensalt()
-    return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
+    return bcrypt.hashpw(truncated, salt).decode("utf-8")
 
 
 def init_db():
@@ -40,9 +41,9 @@ def init_db():
 
 
 def seed_data(db: Session):
-    from server.models import User, ExchangeRateCache
+    from server.models import User, Category, MenuItem, ExchangeRateCache
 
-    # Seed regular test user
+    # Seed regular customer user
     try:
         user = db.query(User).filter(User.email == "test@example.com").first()
         if not user:
@@ -50,11 +51,28 @@ def seed_data(db: Session):
                 id=str(uuid.uuid4()),
                 email="test@example.com",
                 hashed_password=get_password_hash("testpassword"),
-                role="user",
+                role="customer",
                 is_active=True,
                 is_verified=True,
             )
             db.add(user)
+            db.commit()
+    except IntegrityError:
+        db.rollback()
+
+    # Seed staff user
+    try:
+        staff = db.query(User).filter(User.email == "staff@example.com").first()
+        if not staff:
+            staff = User(
+                id=str(uuid.uuid4()),
+                email="staff@example.com",
+                hashed_password=get_password_hash("staffpassword"),
+                role="staff",
+                is_active=True,
+                is_verified=True,
+            )
+            db.add(staff)
             db.commit()
     except IntegrityError:
         db.rollback()
@@ -72,6 +90,68 @@ def seed_data(db: Session):
                 is_verified=True,
             )
             db.add(admin)
+            db.commit()
+    except IntegrityError:
+        db.rollback()
+
+    # Seed sample categories and menu items
+    try:
+        cat_pizzas = db.query(Category).filter(Category.name == "Pizzas").first()
+        if not cat_pizzas:
+            cat_pizzas = Category(
+                id=str(uuid.uuid4()),
+                name="Pizzas",
+                description="Artisanal stone-baked Italian pizzas",
+            )
+            db.add(cat_pizzas)
+            db.commit()
+            db.refresh(cat_pizzas)
+
+            item1 = MenuItem(
+                id=str(uuid.uuid4()),
+                category_id=cat_pizzas.id,
+                name="Margherita Pizza",
+                description="Classic tomato sauce, fresh mozzarella, basil, and extra virgin olive oil",
+                price=12.99,
+                is_available=True,
+                image_url="https://images.unsplash.com/photo-1574071318508-1cdbab80d002",
+            )
+            item2 = MenuItem(
+                id=str(uuid.uuid4()),
+                category_id=cat_pizzas.id,
+                name="Pepperoni Supreme",
+                description="Spicy pepperoni, mozzarella, tomato sauce, and crushed red pepper",
+                price=14.99,
+                is_available=True,
+                image_url="https://images.unsplash.com/photo-1628840042765-356cda07504e",
+            )
+            db.add_all([item1, item2])
+            db.commit()
+    except IntegrityError:
+        db.rollback()
+
+    try:
+        cat_drinks = db.query(Category).filter(Category.name == "Beverages").first()
+        if not cat_drinks:
+            cat_drinks = Category(
+                id=str(uuid.uuid4()),
+                name="Beverages",
+                description="Cold and hot refreshing drinks",
+            )
+            db.add(cat_drinks)
+            db.commit()
+            db.refresh(cat_drinks)
+
+            item3 = MenuItem(
+                id=str(uuid.uuid4()),
+                category_id=cat_drinks.id,
+                name="Iced Lemonade",
+                description="Freshly squeezed lemons, pure cane sugar, and mint",
+                price=3.99,
+                is_available=True,
+                image_url="https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd",
+            )
+            db.add(item3)
             db.commit()
     except IntegrityError:
         db.rollback()

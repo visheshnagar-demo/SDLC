@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Text,
+    Integer,
 )
 from sqlalchemy.orm import relationship
 from server.database import Base
@@ -23,11 +24,12 @@ def get_utc_now() -> datetime.datetime:
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=generate_uuid)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
-    role = Column(String, default="user", nullable=False)
+    role = Column(String, default="customer", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     is_verified = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=get_utc_now, nullable=False)
@@ -40,10 +42,107 @@ class User(Base):
 
     transactions = relationship("Transaction", back_populates="user")
     refunds = relationship("Refund", back_populates="actor")
+    orders = relationship("Order", back_populates="user")
 
 
+class Category(Base):
+    __tablename__ = "categories"
+    __table_args__ = {"extend_existing": True}
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    name = Column(String, unique=True, index=True, nullable=False)
+    description = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=get_utc_now, nullable=False)
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False,
+    )
+
+    items = relationship(
+        "MenuItem", back_populates="category", cascade="all, delete-orphan"
+    )
+
+
+class MenuItem(Base):
+    __tablename__ = "menu_items"
+    __table_args__ = {"extend_existing": True}
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    category_id = Column(
+        String, ForeignKey("categories.id"), nullable=False, index=True
+    )
+    name = Column(String, index=True, nullable=False)
+    description = Column(Text, nullable=True)
+    price = Column(Float, nullable=False)
+    is_available = Column(Boolean, default=True, nullable=False, index=True)
+    image_url = Column(String, nullable=True)
+    created_at = Column(DateTime, default=get_utc_now, nullable=False)
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False,
+    )
+
+    category = relationship("Category", back_populates="items")
+    order_items = relationship("OrderItem", back_populates="menu_item")
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = {"extend_existing": True}
+
+    id = Column(
+        String, primary_key=True, default=lambda: f"ord_{uuid.uuid4().hex[:12]}"
+    )
+    user_id = Column(String, ForeignKey("users.id"), nullable=True, index=True)
+    customer_email = Column(String, index=True, nullable=False)
+    customer_name = Column(String, nullable=True)
+    table_number = Column(String, nullable=True)
+    status = Column(
+        String, default="pending", nullable=False, index=True
+    )  # pending, preparing, ready, delivered, cancelled
+    total_amount = Column(Float, default=0.0, nullable=False)
+    special_instructions = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=get_utc_now, nullable=False)
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False,
+    )
+
+    user = relationship("User", back_populates="orders")
+    items = relationship(
+        "OrderItem", back_populates="order", cascade="all, delete-orphan"
+    )
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    __table_args__ = {"extend_existing": True}
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    order_id = Column(String, ForeignKey("orders.id"), nullable=False, index=True)
+    menu_item_id = Column(
+        String, ForeignKey("menu_items.id"), nullable=True, index=True
+    )
+    item_name = Column(String, nullable=False)
+    unit_price = Column(Float, nullable=False)
+    quantity = Column(Integer, default=1, nullable=False)
+    subtotal = Column(Float, nullable=False)
+    created_at = Column(DateTime, default=get_utc_now, nullable=False)
+
+    order = relationship("Order", back_populates="items")
+    menu_item = relationship("MenuItem", back_populates="order_items")
+
+
+# Existing Payment Gateway Models (preserved for backward compatibility)
 class CheckoutSession(Base):
     __tablename__ = "checkout_sessions"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=lambda: f"cs_{uuid.uuid4().hex[:16]}")
     session_id = Column(String, unique=True, index=True, nullable=False)
@@ -62,6 +161,7 @@ class CheckoutSession(Base):
 
 class Transaction(Base):
     __tablename__ = "transactions"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=lambda: f"tx_{uuid.uuid4().hex[:12]}")
     payment_intent_id = Column(String, index=True, nullable=False)
@@ -93,6 +193,7 @@ class Transaction(Base):
 
 class Refund(Base):
     __tablename__ = "refunds"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(
         String, primary_key=True, default=lambda: f"ref_{uuid.uuid4().hex[:12]}"
@@ -112,6 +213,7 @@ class Refund(Base):
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(
         String, primary_key=True, default=lambda: f"log_{uuid.uuid4().hex[:12]}"
@@ -127,6 +229,7 @@ class AuditLog(Base):
 
 class ExchangeRateCache(Base):
     __tablename__ = "exchange_rate_caches"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True, default=generate_uuid)
     base_currency = Column(String, index=True, nullable=False)
@@ -137,6 +240,7 @@ class ExchangeRateCache(Base):
 
 class WebhookEvent(Base):
     __tablename__ = "webhook_events"
+    __table_args__ = {"extend_existing": True}
 
     id = Column(String, primary_key=True)
     event_type = Column(String, nullable=False)
